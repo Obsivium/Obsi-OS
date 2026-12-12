@@ -1,10 +1,16 @@
-# OBSİ OS V1
+# OBSİ OS
 
 OBSİ OS is a local-screen-first personal workstation hypervisor. It boots into
 an appliance shell, launches KVM workspaces from block-level templates, and
 returns to the shell without rebooting the host.
 
-V1 foundation now includes:
+## Project status
+
+V1 implements the foundation described below. Hardware acceptance remains a separate requirement: static tests do not establish that a particular GPU, guest hibernation flow, or disk recovery scenario works on your machine. Review the [hardware acceptance checklist](docs/HARDWARE_ACCEPTANCE.md) before installation.
+
+## Capabilities
+
+V1 foundation includes:
 
 - guarded `64 GiB host + two-disk LVM VG` installation;
 - native device-mapper thin provisioning;
@@ -48,9 +54,26 @@ Virtual capacities are not physical reservations. A VM consumes thin-pool data
 only when it writes a new block. qcow2 is accepted only as an import source; V1
 VM disks are raw LVM thin block devices and do not stack qcow2 over dm-thin.
 
+## Build the installation image
+
+Use a Debian amd64 build environment with `live-build` and `rsync` installed:
+
+```bash
+git clone https://github.com/Obsivium/Obsi-OS.git
+cd Obsi-OS
+sudo apt-get install live-build rsync
+sudo bash installer/build-obsi.sh
+```
+
+The build writes `dist/OBSI-OS-1.0.0-amd64.iso` and its SHA-256 checksum. It requires root privileges, network access to Debian package repositories, and sufficient build disk space.
+
+The supported V1 hardware target uses UEFI, two disks, KVM/IOMMU support, and an iGPU for the shell plus a separate GPU for VFIO guests. Single-GPU switching is experimental. See the architecture and hardware checklist for device-specific requirements.
+
 ## Graphical installation
 
-Boot `OBSI-OS-1.0.0-amd64.iso`. The machine opens directly into the installer:
+**Installation erases both selected disks. Back up their contents first.** The storage pool aggregates capacity without redundancy; losing either member can lose the whole VM pool.
+
+Boot the image built above, `OBSI-OS-1.0.0-amd64.iso`. The machine opens directly into the installer:
 
 1. choose the system disk and the second pool disk;
 2. inspect the `1 GiB EFI + 63 GiB host + combined remainder` plan;
@@ -135,3 +158,11 @@ See [the user guide](docs/USER_GUIDE.md) and the mandatory
 [hardware acceptance checklist](docs/HARDWARE_ACCEPTANCE.md). Static validation
 does not replace a destructive install, real VFIO reset, Windows QGA/S4, or
 power-loss recovery test on the target hardware.
+
+## Documentation
+
+- [User guide](docs/USER_GUIDE.md) — shell, workspaces, and daily operations.
+- [Architecture](docs/ARCHITECTURE.md) — storage, privilege boundaries, and runtime flow.
+- [Hardware acceptance](docs/HARDWARE_ACCEPTANCE.md) — checks required on the target machine.
+
+The repository currently contains no root-level license file.
